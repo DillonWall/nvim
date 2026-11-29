@@ -29,6 +29,8 @@ vim.keymap.set("n", "<C-m>", "<cmd>lnext<CR>zz")
 vim.keymap.set("n", "<C-,>", "<cmd>lprev<CR>zz")
 vim.keymap.set("n", "<leader>j", "<cmd>cnext<CR>zz")
 vim.keymap.set("n", "<leader>k", "<cmd>cprev<CR>zz")
+-- all diagnostics, every file -> quickfix (step with <leader>j / <leader>k)
+vim.keymap.set("n", "<leader>q", function() vim.diagnostic.setqflist() end)
 
 vim.keymap.set("n", "<leader>S", [[:%S/<C-r><C-w>/<C-r><C-w>/gc<Left><Left><Left>]])
 vim.keymap.set("n", "<leader>s", [[:%S/<C-r><C-w>//gc<Left><Left><Left>]])

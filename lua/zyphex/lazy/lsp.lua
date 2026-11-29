@@ -163,6 +163,12 @@ return {
 
             vim.diagnostic.config({
                 -- update_in_insert = true,
+                -- [d / ]d are nvim's built-in prev/next; this pops the message after each jump
+                jump = {
+                    on_jump = function(_, bufnr)
+                        vim.diagnostic.open_float({ bufnr = bufnr, scope = "cursor", focus = false })
+                    end,
+                },
                 float = {
                     focusable = false,
                     style = "minimal",
