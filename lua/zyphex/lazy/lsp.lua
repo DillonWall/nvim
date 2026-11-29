@@ -39,6 +39,9 @@ return {
                     zls = {
                         enable_snippets = true,
                         warn_style = true,
+                        -- Run `zig build` on every save; compile errors arrive as diagnostics.
+                        enable_build_on_save = true,
+                        build_on_save_args = { "install" },
                     },
                 },
                 on_attach = function(_, bufnr)
