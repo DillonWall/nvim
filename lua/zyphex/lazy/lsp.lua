@@ -133,6 +133,9 @@ return {
 
             local cmp_select = { behavior = cmp.SelectBehavior.Select }
 
+            -- remember expanded snippets so <Tab> can re-enter them later
+            require('luasnip').setup({ keep_roots = true, exit_roots = false })
+
             cmp.setup({
                 snippet = {
                     expand = function(args)
@@ -145,7 +148,20 @@ return {
                     ['<C-y>'] = cmp.mapping.confirm({ select = true }),
                     ['<Tab>'] = cmp.mapping(function(fallback)
                         local luasnip = require('luasnip')
-                        if luasnip.locally_jumpable(1) then
+                        local session = require('luasnip.session')
+                        local buf = vim.api.nvim_get_current_buf()
+                        local before = session.current_nodes[buf]
+                        -- only act when the cursor is on a placeholder of a snippet
+                        if not pcall(luasnip.activate_node, { strict = true, select = false }) then
+                            return fallback()
+                        end
+                        local node = session.current_nodes[buf]
+                        if node.pos == 0 then
+                            return fallback() -- on the snippet's end point ($0): nothing left to fill
+                        end
+                        if node ~= before then
+                            luasnip.activate_node({ strict = true }) -- re-entering: select this placeholder
+                        elseif luasnip.jumpable(1) then
                             luasnip.jump(1)
                         else
                             fallback()
