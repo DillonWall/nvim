@@ -48,6 +48,36 @@ return {
                     vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
                 end,
             })
+
+            -- ZLS only decides which module a file belongs to when the file is opened.
+            -- When a save changes a file's @import lines, reopen the other Zig buffers
+            -- in ZLS so newly imported files pick up the module's imports (e.g. raylib).
+            local zig_imports = {}
+            local function import_lines(buf)
+                local found = {}
+                for _, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+                    if line:find('@import', 1, true) then table.insert(found, line) end
+                end
+                return table.concat(found, '\n')
+            end
+            vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufWritePost' }, {
+                pattern = '*.zig',
+                callback = function(ev)
+                    local imports = import_lines(ev.buf)
+                    local changed = ev.event == 'BufWritePost' and zig_imports[ev.buf] ~= imports
+                    zig_imports[ev.buf] = imports
+                    if not changed then return end
+                    for _, client in ipairs(vim.lsp.get_clients({ name = 'zls' })) do
+                        local others = vim.tbl_filter(function(buf) return buf ~= ev.buf end,
+                            vim.tbl_keys(client.attached_buffers))
+                        for _, buf in ipairs(others) do
+                            vim.lsp.buf_detach_client(buf, client.id)
+                            vim.lsp.buf_attach_client(buf, client.id)
+                        end
+                    end
+                end,
+            })
+
             require("mason-lspconfig").setup({
                 ensure_installed = {
                     "lua_ls",
